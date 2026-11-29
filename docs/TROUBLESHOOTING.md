@@ -36,6 +36,20 @@
 
 **Evidence:** Group ACL listings plus allowed and denied tests from `LAB-PC01`. See [VALIDATION.md](VALIDATION.md).
 
+## Domain controller recovery (offline database repair)
+
+**Symptom:** I had forgotten the domain Administrator password and lost administrative access to the domain controller. A clone of the original VM was created to preserve it while troubleshooting, and the recovery clone required NTDS database repair — its offline Active Directory database could not be read or recovered cleanly.
+
+**First approach (host-side, did not work):** From the Windows 11 host, mounted the server VM's disk and attempted to operate on the database files directly. This failed because the host's tools could not safely interpret Windows Server's on-disk database format — a host/guest Windows-version and database-compatibility limitation, not a configuration error.
+
+**Working approach (native):** Booted the cloned domain controller into **Windows Recovery Environment (WinRE)**, used **DiskPart** to identify the correct Windows volume and recovery drive letters, then repaired and defragmented the offline Active Directory database using the built-in **ESENTUTL/ESE** tooling. Restored domain administrator access and corrected the protected Windows system utility and its original ownership and ACLs after the recovery procedure.
+
+**Client recovery:** The Windows 11 client booted to a blank screen; switching its VirtualBox graphics controller to **VMSVGA** resolved the display. The client then authenticated through the recovered domain controller, confirming the identity chain worked end-to-end.
+
+**Takeaway:** Repair an offline database in the operating system that owns it. Preserve the original VM as a rollback copy before changing anything, and create a working snapshot after validating the recovered state.
+
+**Caution:** This was an isolated offline repair on a clone — separate from (and not a substitute for) the untested OVA import/restore process in [SECURITY.md](SECURITY.md).
+
 ## Next exercises (not represented as completed)
 
 - Repeat verification after changes to group membership and sign-in token refresh.

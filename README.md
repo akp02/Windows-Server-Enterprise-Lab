@@ -98,6 +98,25 @@ A complete labeled image index and validation notes are in [docs/EVIDENCE.md](do
 
 Details: [docs/TROUBLESHOOTING.md](docs/TROUBLESHOOTING.md).
 
+## Recovery & resilience
+
+Late in the project, the lab entered a failure state that taught me more than the original build. I had forgotten the domain Administrator password and lost administrative access to the domain controller. To preserve the original machine while I troubleshot, I cloned the VM — and the recovery clone required NTDS database repair, because its offline Active Directory database could not be read or recovered cleanly.
+
+A host-side repair failed first: from the Windows 11 machine I mounted the server VM's disk and tried to work on the database files directly, but the host's tools could not safely interpret Windows Server's on-disk database format — a host/guest Windows-version and database-compatibility problem, not a configuration error.
+
+The native approach succeeded:
+
+1. Booted the domain controller into **Windows Recovery Environment (WinRE)**.
+2. Used **DiskPart** to identify the correct Windows volume and recovery drive letters.
+3. Repaired and defragmented the offline Active Directory database with the built-in **ESENTUTL/ESE** tooling.
+4. Restored domain administrator access and corrected the protected Windows system utility and its original ownership and ACLs after the recovery procedure.
+5. Fixed the Windows 11 client's blank-display boot by switching its VirtualBox graphics controller to **VMSVGA**.
+6. Verified the client authenticated cleanly through the recovered domain controller.
+
+The original VM was preserved as a rollback copy, and a working snapshot was captured after validating the recovered state.
+
+Details: [docs/TROUBLESHOOTING.md](docs/TROUBLESHOOTING.md).
+
 ## Reproduce or review
 
 The documentation describes the sequence and settings, but it is **not** an unattended, one-command provisioning system. Rebuilding requires licensed/evaluation Windows installation media, Oracle VirtualBox, manual Active Directory configuration and test accounts you create yourself. See [docs/CONFIGURATION.md](docs/CONFIGURATION.md).
